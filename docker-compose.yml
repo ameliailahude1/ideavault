@@ -1,0 +1,35 @@
+name: ideavault
+
+services:
+  app:
+    image: ${DOCKERHUB_USER:-amel11}/ideavault:1.0
+    build: .
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: ideavault
+      DB_USER: ideavault
+      DB_PASS: ${DB_PASS:-ideavault123}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: ideavault
+      MARIADB_USER: ideavault
+      MARIADB_PASSWORD: ${DB_PASS:-ideavault123}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  dbdata:
